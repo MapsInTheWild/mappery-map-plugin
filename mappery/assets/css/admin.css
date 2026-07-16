@@ -1,0 +1,44 @@
+.mappery-metabox label {
+	display: block;
+	margin-bottom: 2px;
+}
+
+.mappery-search-row {
+	display: flex;
+	gap: 6px;
+}
+
+.mappery-coords {
+	display: flex;
+	gap: 8px;
+}
+
+.mappery-coords span {
+	flex: 1;
+	min-width: 0;
+}
+
+.mappery-coords input {
+	width: 100%;
+}
+
+.mappery-result-list {
+	margin: 8px 0;
+	padding: 8px;
+	border: 1px solid #dcdcde;
+	background: #f6f7f7;
+	max-height: 180px;
+	overflow-y: auto;
+}
+
+.mappery-result-list li {
+	margin-bottom: 6px;
+}
+
+.mappery-result-list .button-link {
+	text-align: left;
+}
+
+.mappery-error {
+	color: #d63638;
+}
