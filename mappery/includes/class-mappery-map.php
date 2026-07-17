@@ -3,6 +3,16 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * [mappery_map] shortcode and front-end assets.
+ *
+ * Usage:
+ *   [mappery_map id="42"]                 A map configured under Maps in the admin.
+ *   [mappery_map]                         All geotagged posts.
+ *   [mappery_map category="street-art"]   Posts in a category (slug or ID).
+ *   [mappery_map post="123"]              Markers of one post.
+ *   [mappery_map post="current"]          Markers of the post being viewed.
+ *
+ * Explicit attributes (category, post, height, lat, lng, zoom) override the
+ * saved map config when both are given.
  */
 class Mappery_Map {
 
@@ -62,7 +72,6 @@ class Mappery_Map {
 		}
 
 		return array(
-			'markersUrl'  => rest_url( 'mappery/v1/markers' ),
 			'tiles'       => $tiles,
 			'attribution' => $attribution,
 			// Glyphs are required for the cluster-count labels. TODO Stage 4:
@@ -74,24 +83,71 @@ class Mappery_Map {
 	public static function shortcode( $atts ) {
 		$atts = shortcode_atts(
 			array(
-				'height' => '600px',
-				'lat'    => '25',
-				'lng'    => '10',
-				'zoom'   => '1.7',
+				'id'       => '',
+				'category' => '',
+				'post'     => '',
+				'height'   => '',
+				'lat'      => '',
+				'lng'      => '',
+				'zoom'     => '',
 			),
 			$atts,
 			'mappery_map'
 		);
 
+		$category = $atts['category'];
+		$post     = $atts['post'];
+		$height   = $atts['height'];
+		$view     = array( 'lat' => $atts['lat'], 'lng' => $atts['lng'], 'zoom' => $atts['zoom'] );
+
+		// A saved map fills in whatever the shortcode didn't specify.
+		if ( $atts['id'] ) {
+			$map = Mappery_Map_CPT::get_config( (int) $atts['id'] );
+			if ( $map ) {
+				if ( '' === $category && 'category' === $map['scope'] && $map['category'] ) {
+					$category = (string) $map['category'];
+				}
+				if ( '' === $post && 'post' === $map['scope'] && $map['post'] ) {
+					$post = (string) $map['post'];
+				}
+				if ( '' === $height && '' !== $map['height'] ) {
+					$height = $map['height'];
+				}
+				foreach ( $view as $key => $value ) {
+					if ( '' === $value && '' !== $map[ $key ] ) {
+						$view[ $key ] = $map[ $key ];
+					}
+				}
+			}
+		}
+
+		if ( 'current' === $post ) {
+			$post = (string) get_the_ID();
+		}
+
+		$query = array();
+		if ( '' !== $category ) {
+			$query['category'] = $category;
+		}
+		if ( '' !== $post && (int) $post > 0 ) {
+			$query['post'] = (int) $post;
+		}
+		$markers_url = add_query_arg( $query, rest_url( 'mappery/v1/markers' ) );
+
+		// Filtered map without an explicit view: zoom to its markers.
+		$autofit = ( $query && '' === $view['lat'] && '' === $view['lng'] && '' === $view['zoom'] ) ? '1' : '0';
+
 		wp_enqueue_style( 'mappery-map' );
 		wp_enqueue_script( 'mappery-map' );
 
 		return sprintf(
-			'<div class="mappery-map" style="height:%s" data-lat="%s" data-lng="%s" data-zoom="%s"></div>',
-			esc_attr( $atts['height'] ),
-			esc_attr( $atts['lat'] ),
-			esc_attr( $atts['lng'] ),
-			esc_attr( $atts['zoom'] )
+			'<div class="mappery-map" style="height:%s" data-markers-url="%s" data-lat="%s" data-lng="%s" data-zoom="%s" data-autofit="%s"></div>',
+			esc_attr( '' !== $height ? $height : '600px' ),
+			esc_url( $markers_url ),
+			esc_attr( '' !== $view['lat'] ? $view['lat'] : '25' ),
+			esc_attr( '' !== $view['lng'] ? $view['lng'] : '10' ),
+			esc_attr( '' !== $view['zoom'] ? $view['zoom'] : '1.7' ),
+			esc_attr( $autofit )
 		);
 	}
 }

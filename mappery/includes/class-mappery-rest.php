@@ -17,6 +17,17 @@ class Mappery_REST {
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( __CLASS__, 'get_markers' ),
 				'permission_callback' => '__return_true',
+				'args'                => array(
+					'category' => array(
+						'description'       => __( 'Category ID or slug (includes sub-categories).', 'mappery' ),
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'post'     => array(
+						'description' => __( 'Only markers of this post ID.', 'mappery' ),
+						'type'        => 'integer',
+					),
+				),
 			)
 		);
 
@@ -41,11 +52,26 @@ class Mappery_REST {
 	}
 
 	/**
-	 * Public GeoJSON FeatureCollection of all geotagged, published posts.
+	 * Public GeoJSON FeatureCollection of geotagged, published posts,
+	 * optionally filtered by category or post.
 	 */
-	public static function get_markers() {
-		$markers  = Mappery_DB::get_published_markers();
-		$post_ids = array_map( 'intval', wp_list_pluck( $markers, 'post_id' ) );
+	public static function get_markers( WP_REST_Request $request ) {
+		$args = array();
+
+		if ( $request['post'] ) {
+			$args['post_id'] = (int) $request['post'];
+		}
+
+		if ( $request['category'] ) {
+			$category_ids = self::resolve_category( $request['category'] );
+			if ( ! $category_ids ) {
+				return rest_ensure_response( self::collection( array() ) );
+			}
+			$args['category_ids'] = $category_ids;
+		}
+
+		$markers  = Mappery_DB::get_published_markers( $args );
+		$post_ids = array_unique( array_map( 'intval', wp_list_pluck( $markers, 'post_id' ) ) );
 
 		if ( $post_ids ) {
 			_prime_post_caches( $post_ids, false, true );
@@ -65,6 +91,7 @@ class Mappery_REST {
 					'coordinates' => array( (float) $marker->longitude, (float) $marker->latitude ),
 				),
 				'properties' => array(
+					'marker_id'  => (int) $marker->id,
 					'post_id'    => $post->ID,
 					'title'      => html_entity_decode( get_the_title( $post ), ENT_QUOTES ),
 					'url'        => get_permalink( $post ),
@@ -75,11 +102,34 @@ class Mappery_REST {
 			);
 		}
 
-		return rest_ensure_response(
-			array(
-				'type'     => 'FeatureCollection',
-				'features' => $features,
-			)
+		return rest_ensure_response( self::collection( $features ) );
+	}
+
+	/**
+	 * Category ID-or-slug → list of term IDs including children,
+	 * or null when the category does not exist.
+	 */
+	private static function resolve_category( $category ) {
+		$term = is_numeric( $category )
+			? get_term( (int) $category, 'category' )
+			: get_category_by_slug( $category );
+
+		if ( ! $term || is_wp_error( $term ) ) {
+			return null;
+		}
+
+		$children = get_term_children( $term->term_id, 'category' );
+		if ( is_wp_error( $children ) ) {
+			$children = array();
+		}
+
+		return array_merge( array( $term->term_id ), $children );
+	}
+
+	private static function collection( $features ) {
+		return array(
+			'type'     => 'FeatureCollection',
+			'features' => $features,
 		);
 	}
 

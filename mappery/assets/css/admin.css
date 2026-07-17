@@ -8,25 +8,55 @@
 	gap: 6px;
 }
 
+.mappery-row {
+	position: relative;
+	margin: 8px 0;
+	padding: 8px 24px 8px 8px;
+	border: 1px solid #dcdcde;
+	border-radius: 2px;
+	background: #f6f7f7;
+}
+
+.mappery-row-remove {
+	position: absolute;
+	top: 4px;
+	right: 6px;
+	color: #d63638;
+	font-size: 16px;
+	line-height: 1;
+	text-decoration: none;
+}
+
+.mappery-row-remove:hover {
+	color: #a02222;
+}
+
+.mappery-row .mappery-field-place {
+	margin-bottom: 6px;
+}
+
 .mappery-coords {
 	display: flex;
 	gap: 8px;
 }
 
-.mappery-coords span {
+.mappery-coords input {
 	flex: 1;
 	min-width: 0;
+	width: 100%;
 }
 
-.mappery-coords input {
-	width: 100%;
+.mappery-row-badge {
+	display: block;
+	margin-top: 4px;
+	color: #646970;
 }
 
 .mappery-result-list {
 	margin: 8px 0;
 	padding: 8px;
 	border: 1px solid #dcdcde;
-	background: #f6f7f7;
+	background: #fff;
 	max-height: 180px;
 	overflow-y: auto;
 }

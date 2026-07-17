@@ -1,15 +1,24 @@
 # MAPPERY PLUGIN — PROJECT PLANNING
 
-## STATUS (updated 2026-07-16)
+## STATUS (updated 2026-07-17)
 
-**Stages 1 and 2 are built and working.** See [DEVELOPMENT.md](DEVELOPMENT.md) for how to run and test locally (`./bin/setup.sh`, then http://localhost:8080/map/).
+**Stages 1 and 2 are built and working**, plus a feature refinement (v0.3.0): multiple locations per post, multiple maps, and deployment packaging. See [DEVELOPMENT.md](DEVELOPMENT.md) for how to run and test locally (`./bin/setup.sh`, then http://localhost:8080/map/).
 
 | Stage | Status |
 | -- | -- |
 | 1 — Core geocoding plugin | ✅ Done |
-| 2 — Map display | ✅ Done |
+| 2 — Map display | ✅ Done (+ multi-map/multi-marker refinement) |
 | 3 — Location parsing | Not started |
-| 4 — Publish-ready version | Not started |
+| 4 — Publish-ready version | Not started (packaging script exists) |
+
+### v0.3.0 refinement (2026-07-17)
+
+- **Multiple locations per post** — the metabox is now a repeatable list of location rows (DB schema v2 drops the one-marker-per-post constraint; migration runs automatically on upgrade).
+- **Multiple maps** — a "Maps" custom post type in the admin: each map shows all geotagged posts, a category (including sub-categories) or a single post, with optional initial view and height. The list table shows each map's shortcode.
+- **Shortcode** — `[mappery_map id="42"]` for saved maps, or ad hoc: `[mappery_map category="street-art"]`, `[mappery_map post="123"]`, `[mappery_map post="current"]` (a post's own markers, for use in post content/templates). Filtered maps auto-zoom to their markers unless lat/lng/zoom is set.
+- **REST** — `GET /wp-json/mappery/v1/markers` accepts `category` (ID or slug) and `post` filters.
+- **Uninstall setting** — data is kept on uninstall by default; Settings → Mappery has an opt-in "remove all data" checkbox.
+- **Packaging** — `./bin/package.sh` builds `dist/mappery-<version>.zip` for deployment (excludes the dev seed script); plugin now ships `readme.txt` (WordPress.org format), `LICENSE` (GPL-2.0) and `Requires at least/Requires PHP` headers. Tested on WordPress 7.0.1 / PHP 8.3.
 
 What exists so far:
 
@@ -78,7 +87,7 @@ Documentation and packaging for WordPress plugin directory
 
 ### Suggested table structure
 
-mappery_marker
+**mappery_marker**
 
 | Field | Description |
 | -- | -- |
@@ -87,6 +96,8 @@ mappery_marker
 | latitude | latitude in Decimal format |
 | longitude | longitude in Decimal format |
 | geocode_source | How the coordinates were obtained — e.g. manual, opencage, import |
+| created_at | Creation date |
+| updated_at | Updated date |
 
 
 Splitting the flag into two fields — `geocode_source` and `geocode_confidence` — gives you much more useful information than a single flag. For example, you could later filter for "all posts that were auto-geocoded with a low confidence score" and manually review those.

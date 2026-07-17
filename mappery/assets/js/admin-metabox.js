@@ -1,23 +1,71 @@
 /**
- * Location metabox: search OpenCage via the plugin's REST endpoint and fill
- * the coordinate fields from a chosen result.
+ * Locations metabox: repeatable location rows. Search OpenCage via the
+ * plugin's REST endpoint and add results as rows, or add rows manually.
  */
 (function () {
 	'use strict';
 
-	var searchInput = document.getElementById('mappery-search');
-	if (!searchInput) {
+	var rowsEl = document.getElementById('mappery-rows');
+	if (!rowsEl) {
 		return;
 	}
 
 	var i18n = window.mapperyAdmin.i18n;
+	var template = document.getElementById('mappery-row-template');
+	var searchInput = document.getElementById('mappery-search');
 	var searchBtn = document.getElementById('mappery-search-btn');
 	var resultsEl = document.getElementById('mappery-results');
-	var placeEl = document.getElementById('mappery-place-name');
-	var latEl = document.getElementById('mappery-latitude');
-	var lngEl = document.getElementById('mappery-longitude');
-	var sourceEl = document.getElementById('mappery-source');
-	var confidenceEl = document.getElementById('mappery-confidence');
+	var addManualBtn = document.getElementById('mappery-add-manual');
+	var nextIndex = parseInt(rowsEl.dataset.nextIndex, 10) || 0;
+
+	function badgeText(source, confidence) {
+		if (!source) {
+			return '';
+		}
+		return confidence ? source + ' · ' + confidence + '/10' : source;
+	}
+
+	function addRow(data) {
+		var holder = document.createElement('div');
+		holder.innerHTML = template.innerHTML.replace(/__INDEX__/g, String(nextIndex++));
+		var row = holder.querySelector('.mappery-row');
+		row.querySelector('.mappery-field-place').value = data.place_name || '';
+		row.querySelector('.mappery-field-lat').value = data.lat === undefined ? '' : data.lat;
+		row.querySelector('.mappery-field-lng').value = data.lng === undefined ? '' : data.lng;
+		row.querySelector('.mappery-field-source').value = data.source || 'manual';
+		row.querySelector('.mappery-field-confidence').value =
+			data.confidence === undefined || data.confidence === null ? '' : data.confidence;
+		row.querySelector('.mappery-row-badge').textContent = badgeText(data.source || 'manual', data.confidence);
+		rowsEl.appendChild(row);
+		return row;
+	}
+
+	/* Row events (delegated so added rows work too). */
+
+	rowsEl.addEventListener('click', function (event) {
+		var removeBtn = event.target.closest('.mappery-row-remove');
+		if (removeBtn) {
+			removeBtn.closest('.mappery-row').remove();
+		}
+	});
+
+	// Editing coordinates by hand makes that row manual again.
+	rowsEl.addEventListener('input', function (event) {
+		if (!event.target.matches('.mappery-field-lat, .mappery-field-lng')) {
+			return;
+		}
+		var row = event.target.closest('.mappery-row');
+		row.querySelector('.mappery-field-source').value = 'manual';
+		row.querySelector('.mappery-field-confidence').value = '';
+		row.querySelector('.mappery-row-badge').textContent = badgeText('manual', null);
+	});
+
+	addManualBtn.addEventListener('click', function () {
+		var row = addRow({ source: 'manual' });
+		row.querySelector('.mappery-field-place').focus();
+	});
+
+	/* Geocode search. */
 
 	function setMessage(text, isError) {
 		resultsEl.textContent = '';
@@ -25,15 +73,6 @@
 		p.className = isError ? 'mappery-error' : 'description';
 		p.textContent = text;
 		resultsEl.appendChild(p);
-	}
-
-	function applyResult(result) {
-		placeEl.value = result.formatted;
-		latEl.value = result.lat;
-		lngEl.value = result.lng;
-		sourceEl.value = 'opencage';
-		confidenceEl.value = result.confidence === null ? '' : result.confidence;
-		resultsEl.textContent = '';
 	}
 
 	function renderResults(results) {
@@ -50,8 +89,15 @@
 			btn.type = 'button';
 			btn.className = 'button-link';
 			btn.textContent = result.formatted;
+			btn.title = i18n.add;
 			btn.addEventListener('click', function () {
-				applyResult(result);
+				addRow({
+					place_name: result.formatted,
+					lat: result.lat,
+					lng: result.lng,
+					source: 'opencage',
+					confidence: result.confidence
+				});
 			});
 			item.appendChild(btn);
 			if (result.confidence !== null) {
@@ -91,13 +137,5 @@
 			event.preventDefault();
 			search();
 		}
-	});
-
-	// Editing coordinates by hand makes the record manual again.
-	[latEl, lngEl].forEach(function (el) {
-		el.addEventListener('input', function () {
-			sourceEl.value = 'manual';
-			confidenceEl.value = '';
-		});
 	});
 })();

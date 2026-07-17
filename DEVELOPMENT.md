@@ -41,15 +41,34 @@ docker compose down -v               # stop and DELETE all data (full reset)
 
 ## Testing the plugin
 
-- **Stage 1 (geocoding):** edit any post → "Location" box in the sidebar.
-  Search a place name (needs OpenCage key) or type lat/lng manually, save,
-  and check the Location column on the posts list. Keys live under
-  Settings → Mappery.
-- **Stage 2 (map):** visit `/map/`. Click clusters to zoom, pins for the
-  popup (featured image + excerpt + link). Shortcode accepts
-  `[mappery_map height="500px" lat="48.85" lng="2.35" zoom="4"]`.
+- **Geocoding:** edit any post → "Locations" box in the sidebar. Search a
+  place name (needs OpenCage key) and click a result to add it as a location
+  row, or "Add coordinates manually". A post can have several locations;
+  remove every row to un-tag it. Keys live under Settings → Mappery.
+- **Maps:** the "Maps" admin menu lists maps with their shortcodes. Each map
+  shows all geotagged posts, a category (incl. sub-categories) or a single
+  post. The seed creates map "Street Art Map" embedded at `/street-art-map/`;
+  `/map/` shows everything via a bare `[mappery_map]`.
+- **Shortcode:** `[mappery_map id="42"]`, or ad hoc filters
+  `category="street-art"`, `post="123"`, `post="current"`; display attributes
+  `height`, `lat`, `lng`, `zoom`. Filtered maps auto-zoom to their markers
+  unless a view is given.
+- **REST:** `/wp-json/mappery/v1/markers?category=street-art` or `?post=7`.
 - Markers are stored in the `wp_mappery_marker` table:
   `docker compose run --rm wpcli wp db query "SELECT * FROM wp_mappery_marker"`
+
+## Packaging for a test site
+
+```sh
+./bin/package.sh
+```
+
+Builds `dist/mappery-<version>.zip` (version read from `mappery.php`),
+excluding the dev seed script. Install it on any WordPress site via
+Plugins → Add New → Upload. On upgrade, overwrite the plugin folder or
+upload the new zip — the DB migrates automatically on version change
+(`Mappery_DB::maybe_upgrade()`). Uninstalling keeps all data unless
+"Remove all Mappery data" is ticked under Settings → Mappery.
 
 ## Notes
 

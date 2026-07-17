@@ -34,7 +34,7 @@ class Mappery_Admin {
 	public static function add_meta_box() {
 		add_meta_box(
 			'mappery_location',
-			__( 'Location', 'mappery' ),
+			__( 'Locations', 'mappery' ),
 			array( __CLASS__, 'render_meta_box' ),
 			self::post_types(),
 			'side',
@@ -43,14 +43,9 @@ class Mappery_Admin {
 	}
 
 	public static function render_meta_box( $post ) {
-		$marker     = Mappery_DB::get_marker( $post->ID );
-		$place_name = $marker ? $marker->place_name : '';
-		$latitude   = $marker ? rtrim( rtrim( $marker->latitude, '0' ), '.' ) : '';
-		$longitude  = $marker ? rtrim( rtrim( $marker->longitude, '0' ), '.' ) : '';
-		$source     = $marker ? $marker->geocode_source : '';
-		$confidence = ( $marker && null !== $marker->geocode_confidence ) ? (int) $marker->geocode_confidence : '';
+		$markers = Mappery_DB::get_markers( $post->ID );
 
-		wp_nonce_field( 'mappery_save_marker', 'mappery_nonce' );
+		wp_nonce_field( 'mappery_save_markers', 'mappery_nonce' );
 		?>
 		<div class="mappery-metabox">
 			<p>
@@ -63,51 +58,74 @@ class Mappery_Admin {
 			</p>
 			<div id="mappery-results" aria-live="polite"></div>
 
+			<input type="hidden" name="mappery_markers_present" value="1">
+			<div id="mappery-rows" data-next-index="<?php echo esc_attr( count( $markers ) ); ?>">
+				<?php
+				foreach ( array_values( $markers ) as $index => $marker ) {
+					self::render_marker_row( $index, $marker );
+				}
+				?>
+			</div>
+
 			<p>
-				<label for="mappery-place-name"><?php esc_html_e( 'Place name', 'mappery' ); ?></label>
-				<input type="text" id="mappery-place-name" name="mappery_place_name" class="widefat"
-					value="<?php echo esc_attr( $place_name ); ?>">
+				<button type="button" class="button" id="mappery-add-manual"><?php esc_html_e( 'Add coordinates manually', 'mappery' ); ?></button>
 			</p>
-			<p class="mappery-coords">
-				<span>
-					<label for="mappery-latitude"><?php esc_html_e( 'Latitude', 'mappery' ); ?></label>
-					<input type="text" id="mappery-latitude" name="mappery_latitude" inputmode="decimal"
-						value="<?php echo esc_attr( $latitude ); ?>">
-				</span>
-				<span>
-					<label for="mappery-longitude"><?php esc_html_e( 'Longitude', 'mappery' ); ?></label>
-					<input type="text" id="mappery-longitude" name="mappery_longitude" inputmode="decimal"
-						value="<?php echo esc_attr( $longitude ); ?>">
-				</span>
-			</p>
+			<p class="description"><?php esc_html_e( 'A post can have several locations. Remove every row to un-tag the post.', 'mappery' ); ?></p>
 
-			<input type="hidden" id="mappery-source" name="mappery_source" value="<?php echo esc_attr( $source ); ?>">
-			<input type="hidden" id="mappery-confidence" name="mappery_confidence" value="<?php echo esc_attr( $confidence ); ?>">
-
-			<?php if ( $marker ) : ?>
-				<p class="description">
-					<?php
-					printf(
-						/* translators: 1: geocode source, 2: confidence description */
-						esc_html__( 'Source: %1$s%2$s', 'mappery' ),
-						esc_html( $source ),
-						'' !== $confidence ? esc_html( sprintf( __( ', confidence %d/10', 'mappery' ), $confidence ) ) : ''
-					);
-					?>
-				</p>
-				<p>
-					<label>
-						<input type="checkbox" name="mappery_remove" value="1">
-						<?php esc_html_e( 'Remove location on save', 'mappery' ); ?>
-					</label>
-				</p>
-			<?php endif; ?>
+			<template id="mappery-row-template">
+				<?php self::render_marker_row( '__INDEX__', null ); ?>
+			</template>
 		</div>
 		<?php
 	}
 
+	private static function render_marker_row( $index, $marker ) {
+		$place      = $marker ? $marker->place_name : '';
+		$latitude   = $marker ? self::trim_coord( $marker->latitude ) : '';
+		$longitude  = $marker ? self::trim_coord( $marker->longitude ) : '';
+		$source     = $marker ? $marker->geocode_source : '';
+		$confidence = ( $marker && null !== $marker->geocode_confidence ) ? (int) $marker->geocode_confidence : '';
+
+		$badge = $source;
+		if ( '' !== $confidence ) {
+			$badge .= " · {$confidence}/10";
+		}
+		?>
+		<div class="mappery-row">
+			<button type="button" class="mappery-row-remove button-link" aria-label="<?php esc_attr_e( 'Remove this location', 'mappery' ); ?>">&times;</button>
+			<input type="text" class="widefat mappery-field-place"
+				name="mappery_markers[<?php echo esc_attr( $index ); ?>][place_name]"
+				value="<?php echo esc_attr( $place ); ?>"
+				placeholder="<?php esc_attr_e( 'Place name', 'mappery' ); ?>">
+			<span class="mappery-coords">
+				<input type="text" class="mappery-field-lat" inputmode="decimal"
+					name="mappery_markers[<?php echo esc_attr( $index ); ?>][latitude]"
+					value="<?php echo esc_attr( $latitude ); ?>"
+					placeholder="<?php esc_attr_e( 'Latitude', 'mappery' ); ?>"
+					aria-label="<?php esc_attr_e( 'Latitude', 'mappery' ); ?>">
+				<input type="text" class="mappery-field-lng" inputmode="decimal"
+					name="mappery_markers[<?php echo esc_attr( $index ); ?>][longitude]"
+					value="<?php echo esc_attr( $longitude ); ?>"
+					placeholder="<?php esc_attr_e( 'Longitude', 'mappery' ); ?>"
+					aria-label="<?php esc_attr_e( 'Longitude', 'mappery' ); ?>">
+			</span>
+			<input type="hidden" class="mappery-field-source"
+				name="mappery_markers[<?php echo esc_attr( $index ); ?>][geocode_source]"
+				value="<?php echo esc_attr( $source ); ?>">
+			<input type="hidden" class="mappery-field-confidence"
+				name="mappery_markers[<?php echo esc_attr( $index ); ?>][geocode_confidence]"
+				value="<?php echo esc_attr( $confidence ); ?>">
+			<small class="mappery-row-badge"><?php echo esc_html( $badge ); ?></small>
+		</div>
+		<?php
+	}
+
+	private static function trim_coord( $value ) {
+		return rtrim( rtrim( (string) $value, '0' ), '.' );
+	}
+
 	public static function save_post( $post_id ) {
-		if ( ! isset( $_POST['mappery_nonce'] ) || ! wp_verify_nonce( $_POST['mappery_nonce'], 'mappery_save_marker' ) ) {
+		if ( ! isset( $_POST['mappery_nonce'] ) || ! wp_verify_nonce( $_POST['mappery_nonce'], 'mappery_save_markers' ) ) {
 			return;
 		}
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
@@ -116,38 +134,44 @@ class Mappery_Admin {
 		if ( wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
 		}
-
-		if ( ! empty( $_POST['mappery_remove'] ) ) {
-			Mappery_DB::delete_marker( $post_id );
+		// Metabox not part of this submission (e.g. quick edit): leave markers alone.
+		if ( ! isset( $_POST['mappery_markers_present'] ) ) {
 			return;
 		}
 
-		$latitude  = trim( wp_unslash( $_POST['mappery_latitude'] ?? '' ) );
-		$longitude = trim( wp_unslash( $_POST['mappery_longitude'] ?? '' ) );
+		$rows    = isset( $_POST['mappery_markers'] ) && is_array( $_POST['mappery_markers'] )
+			? wp_unslash( $_POST['mappery_markers'] )
+			: array();
+		$markers = array();
 
-		// Both fields empty: nothing to do (an existing marker is only removed
-		// via the explicit checkbox, never implicitly).
-		if ( '' === $latitude && '' === $longitude ) {
-			return;
+		foreach ( $rows as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$latitude  = trim( $row['latitude'] ?? '' );
+			$longitude = trim( $row['longitude'] ?? '' );
+			if ( ! is_numeric( $latitude ) || ! is_numeric( $longitude ) ) {
+				continue;
+			}
+			$latitude  = (float) $latitude;
+			$longitude = (float) $longitude;
+			if ( $latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180 ) {
+				continue;
+			}
+
+			$confidence = $row['geocode_confidence'] ?? '';
+			$markers[]  = array(
+				'place_name'         => sanitize_text_field( $row['place_name'] ?? '' ),
+				'latitude'           => $latitude,
+				'longitude'          => $longitude,
+				'geocode_source'     => sanitize_key( $row['geocode_source'] ?? 'manual' ),
+				'geocode_confidence' => ( '' === $confidence || ! is_numeric( $confidence ) )
+					? null
+					: max( 1, min( 10, (int) $confidence ) ),
+			);
 		}
 
-		if ( ! is_numeric( $latitude ) || ! is_numeric( $longitude ) ) {
-			return;
-		}
-		$latitude  = (float) $latitude;
-		$longitude = (float) $longitude;
-		if ( $latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180 ) {
-			return;
-		}
-
-		$place_name = sanitize_text_field( wp_unslash( $_POST['mappery_place_name'] ?? '' ) );
-		$source     = sanitize_key( $_POST['mappery_source'] ?? 'manual' );
-		$confidence = $_POST['mappery_confidence'] ?? '';
-		$confidence = ( '' === $confidence || ! is_numeric( $confidence ) )
-			? null
-			: max( 1, min( 10, (int) $confidence ) );
-
-		Mappery_DB::upsert_marker( $post_id, $place_name, $latitude, $longitude, $source, $confidence );
+		Mappery_DB::replace_markers( $post_id, $markers );
 	}
 
 	public static function enqueue_assets( $hook ) {
@@ -181,6 +205,7 @@ class Mappery_Admin {
 					'noResults'  => __( 'No results found.', 'mappery' ),
 					'emptyQuery' => __( 'Type a place to search for.', 'mappery' ),
 					'confidence' => __( 'confidence', 'mappery' ),
+					'add'        => __( 'Add', 'mappery' ),
 				),
 			)
 		);
@@ -191,7 +216,7 @@ class Mappery_Admin {
 	/* ---------------------------------------------------------------- */
 
 	public static function add_column( $columns ) {
-		$columns['mappery_location'] = __( 'Location', 'mappery' );
+		$columns['mappery_location'] = __( 'Locations', 'mappery' );
 		return $columns;
 	}
 
@@ -199,13 +224,21 @@ class Mappery_Admin {
 		if ( 'mappery_location' !== $column ) {
 			return;
 		}
-		$marker = Mappery_DB::get_marker( $post_id );
-		if ( ! $marker ) {
+		$markers = Mappery_DB::get_markers( $post_id );
+		if ( ! $markers ) {
 			echo '<span aria-hidden="true">—</span>';
 			return;
 		}
-		echo esc_html( $marker->place_name ?: sprintf( '%s, %s', $marker->latitude, $marker->longitude ) );
-		echo '<br><small>' . esc_html( $marker->geocode_source ) . '</small>';
+
+		$first = $markers[0];
+		$label = $first->place_name ?: sprintf( '%s, %s', $first->latitude, $first->longitude );
+		if ( count( $markers ) > 1 ) {
+			$label .= sprintf( ' +%d', count( $markers ) - 1 );
+		}
+		$sources = array_unique( wp_list_pluck( $markers, 'geocode_source' ) );
+
+		echo esc_html( $label );
+		echo '<br><small>' . esc_html( implode( ', ', $sources ) ) . '</small>';
 	}
 
 	/* ---------------------------------------------------------------- */
@@ -225,6 +258,7 @@ class Mappery_Admin {
 	public static function register_settings() {
 		register_setting( 'mappery', 'mappery_opencage_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'mappery', 'mappery_thunderforest_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'mappery', 'mappery_delete_data_on_uninstall', array( 'sanitize_callback' => 'absint' ) );
 
 		add_settings_section( 'mappery_api_keys', __( 'API keys', 'mappery' ), '__return_false', 'mappery' );
 
@@ -250,6 +284,16 @@ class Mappery_Admin {
 				'description' => __( 'Used for the Atlas map tiles. Without a key the map falls back to openstreetmap.org tiles (fine for development only).', 'mappery' ),
 			)
 		);
+
+		add_settings_section( 'mappery_data', __( 'Data', 'mappery' ), '__return_false', 'mappery' );
+
+		add_settings_field(
+			'mappery_delete_data_on_uninstall',
+			__( 'On uninstall', 'mappery' ),
+			array( __CLASS__, 'render_uninstall_field' ),
+			'mappery',
+			'mappery_data'
+		);
 	}
 
 	public static function render_key_field( $args ) {
@@ -262,6 +306,15 @@ class Mappery_Admin {
 		if ( ! empty( $args['description'] ) ) {
 			printf( '<p class="description">%s</p>', esc_html( $args['description'] ) );
 		}
+	}
+
+	public static function render_uninstall_field() {
+		printf(
+			'<label><input type="checkbox" name="mappery_delete_data_on_uninstall" value="1" %s> %s</label><p class="description">%s</p>',
+			checked( 1, (int) get_option( 'mappery_delete_data_on_uninstall' ), false ),
+			esc_html__( 'Remove all Mappery data when the plugin is deleted', 'mappery' ),
+			esc_html__( 'Deletes the marker table, all maps and the plugin settings. Leave unchecked to keep everything for a later reinstall.', 'mappery' )
+		);
 	}
 
 	public static function render_settings_page() {

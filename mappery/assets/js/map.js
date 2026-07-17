@@ -39,7 +39,7 @@
 		map.addControl(new maplibregl.FullscreenControl(), 'top-right');
 
 		map.on('load', function () {
-			fetch(config.markersUrl)
+			fetch(container.dataset.markersUrl)
 				.then(function (response) {
 					if (!response.ok) {
 						throw new Error('Failed to load markers (HTTP ' + response.status + ')');
@@ -48,11 +48,22 @@
 				})
 				.then(function (geojson) {
 					addMarkerLayers(map, geojson);
+					if (container.dataset.autofit === '1' && geojson.features.length) {
+						map.fitBounds(featureBounds(geojson), { padding: 60, maxZoom: 10, duration: 0 });
+					}
 				})
 				.catch(function (error) {
 					console.error('Mappery:', error);
 				});
 		});
+	}
+
+	function featureBounds(geojson) {
+		var bounds = new maplibregl.LngLatBounds();
+		geojson.features.forEach(function (feature) {
+			bounds.extend(feature.geometry.coordinates);
+		});
+		return bounds;
 	}
 
 	function addMarkerLayers(map, geojson) {
