@@ -3,7 +3,7 @@
  * Plugin Name: Mappery
  * Plugin URI:  https://mappery.org
  * Description: Geocode posts with OpenCage and display them as clustered pins on an interactive MapLibre map.
- * Version:     0.3.0
+ * Version:     0.4.0
  * Author:      Mappery
  * License:     GPL-2.0-or-later
  * Text Domain: mappery

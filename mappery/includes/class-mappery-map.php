@@ -64,7 +64,8 @@ class Mappery_Map {
 		$tf_key = get_option( 'mappery_thunderforest_api_key' );
 
 		if ( $tf_key ) {
-			$tiles       = array( 'https://tile.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=' . rawurlencode( $tf_key ) );
+			// $tiles       = array( 'https://api.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=' . rawurlencode( $tf_key ) );
+			$tiles       = array( 'https://api.thunderforest.com/atlas-canvas/{z}/{x}/{y}.png?apikey=' . rawurlencode( $tf_key ) );
 			$attribution = 'Maps &copy; <a href="https://www.thunderforest.com/">Thunderforest</a>, Data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 		} else {
 			$tiles       = array( 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' );

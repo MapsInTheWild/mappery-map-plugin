@@ -32,10 +32,21 @@
 				parseFloat(container.dataset.lng) || 10,
 				parseFloat(container.dataset.lat) || 25
 			],
-			zoom: parseFloat(container.dataset.zoom) || 1.7
+			zoom: parseFloat(container.dataset.zoom) || 1.7,
+			dragRotate: false,        // disables right-click / two-finger drag rotation
+			touchZoomRotate: false,   // disables touch rotation gesture entirely
+			pitchWithRotate: false,   // prevents pitch changing alongside rotation
 		});
 
-		map.addControl(new maplibregl.NavigationControl(), 'top-right');
+		map.dragRotate.disable();
+		map.touchZoomRotate.disableRotation();
+		map.keyboard.disableRotation(); // disables keyboard shortcuts that rotate (e.g. Shift+Left/Right)
+
+
+		map.addControl(new maplibregl.NavigationControl({
+			showCompass: false,
+
+		}), 'top-right');
 		map.addControl(new maplibregl.FullscreenControl(), 'top-right');
 
 		map.on('load', function () {

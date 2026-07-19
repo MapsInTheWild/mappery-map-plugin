@@ -11,6 +11,11 @@
 | 3 — Location parsing | Not started |
 | 4 — Publish-ready version | Not started (packaging script exists) |
 
+### v0.4.0 Map changes (2026-07-19)
+
+- Basemap: use the `atlas-canvas` grey style and the `api.` instead of `tile.`
+- Maps: prevent map rotation and hide the compass
+
 ### v0.3.0 refinement (2026-07-17)
 
 - **Multiple locations per post** — the metabox is now a repeatable list of location rows (DB schema v2 drops the one-marker-per-post constraint; migration runs automatically on upgrade).
@@ -53,37 +58,37 @@ Known deferrals to Stage 4: the Thunderforest key is visible in client-side tile
 ## BUILD STAGES
 
 ### Stage 1 — Core geocoding plugin (no parsing)
-WordPress plugin that connects to the OpenCage geocoder API
-Stores coordinates in a custom table in the WordPress database
-Allows manual input of coordinates per post
-Editor interface within WordPress admin
+- WordPress plugin that connects to the OpenCage geocoder API
+- Stores coordinates in a custom table in the WordPress database
+- Allows manual input of coordinates per post
+- Editor interface within WordPress admin
 
 ### Stage 2 — Map display
-MapLibre GL JS map page/shortcode
-Loads geotagged posts as clustered pins
-OpenStreetMap tiles served via Thunderforest (Atlas Canvas style)
-Click a pin → popup showing featured image + post text or excerpt
+- MapLibre GL JS map page/shortcode
+- Loads geotagged posts as clustered pins
+- OpenStreetMap tiles served via Thunderforest (Atlas Canvas style)
+- Click a pin → popup showing featured image + post text or excerpt
  
-### Stage 3 —Location parsing
-Parse post text to extract location references
-Prompt the editor with the detected location for confirmation or correction
-On approval, send to OpenCage and store returned coordinates
-Option to manually override at any point
+### Stage 3 — Location parsing
+- Parse post text to extract location references
+- Prompt the editor with the detected location for confirmation or correction
+- On approval, send to OpenCage and store returned coordinates
+- Option to manually override at any point
 
 ### Stage 4 — Publish-ready version
-Abstract all API keys through a server-side proxy
-Settings page for users to enter their own API keys
-Documentation and packaging for WordPress plugin directory
+- Abstract all API keys through a server-side proxy
+- Settings page for users to enter their own API keys
+- Documentation and packaging for WordPress plugin directory
 
 ## TECHNICAL DECISIONS
 
-**Mapping library:** MapLibre GL JS 
-**Tile provider:** Thunderforest (Atlas Canvas style) via OpenStreetMap 
-**Geocoder:** OpenCage Geocoding API 
-**Platform:** WordPress plugin (self-hosted) 
-**Database:** Custom table in WordPress DB for coordinate storage, preferred over WordPress post meta for flexibility. Proposed fields: post_id, place_name, latitude, longitude, geocode_source (e.g. manual, opencage, import), geocode_confidence (OpenCage's 1–10 rating). Arnaud to check existing table structure before finalising.
-**API key security (Stage 4):** Proxy approach (server-side) — no keys exposed in client code
-**Parsing posts (Stage 3):** spaCy ruled out due to Python/PHP incompatibility. Approach for Stage 2: use a cloud NER API callable from PHP (Google Natural Language API or AWS Comprehend), or rely on OpenCage's own fuzzy text search as a simpler alternative. Arnaud to investigate options before Stage 2 begins.
+- **Mapping library:** MapLibre GL JS 
+- **Tile provider:** Thunderforest (Atlas Canvas style) via OpenStreetMap 
+- **Geocoder:** OpenCage Geocoding API 
+- **Platform:** WordPress plugin (self-hosted) 
+- **Database:** Custom table in WordPress DB for coordinate storage, preferred over WordPress post meta for flexibility. Proposed fields: post_id, place_name, latitude, longitude, geocode_source (e.g. manual, opencage, import), geocode_confidence (OpenCage's 1–10 rating). Arnaud to check existing table structure before finalising.
+- **API key security (Stage 4):** Proxy approach (server-side) — no keys exposed in client code
+- **Parsing posts (Stage 3):** spaCy ruled out due to Python/PHP incompatibility. Approach for Stage 2: use a cloud NER API callable from PHP (Google Natural Language API or AWS Comprehend), or rely on OpenCage's own fuzzy text search as a simpler alternative. Arnaud to investigate options before Stage 3 begins.
 
 ### Suggested table structure
 
@@ -104,6 +109,6 @@ Splitting the flag into two fields — `geocode_source` and `geocode_confidence`
 
 ## Notes
 
-**DB storage:** Revised again — custom table preferred over post meta, given existing separate table and need for flexibility. Proposed fields: post_id, place_name, latitude, longitude, geocode_source, geocode_confidence. Arnaud to check existing table structure before finalising.
-**Licensing:** Thunderforest and OpenCage both acceptable for a public plugin, provided users supply their own API keys. Check Thunderforest's terms before WordPress.org submission.
-**Map display:** Build as shortcode ([mappery_map]) for Stage 3. Add Gutenberg block as a Stage 4 enhancement.
+- **DB storage:** Revised again — custom table preferred over post meta, given existing separate table and need for flexibility. Proposed fields: post_id, place_name, latitude, longitude, geocode_source, geocode_confidence. Arnaud to check existing table structure before finalising.
+- **Licensing:** Thunderforest and OpenCage both acceptable for a public plugin, provided users supply their own API keys. Check Thunderforest's terms before WordPress.org submission.
+- **Map display:** Build as shortcode ([mappery_map]) for Stage 3. Add Gutenberg block as a Stage 4 enhancement.
