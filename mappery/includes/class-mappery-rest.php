@@ -98,6 +98,8 @@ class Mappery_REST {
 					'image'      => get_the_post_thumbnail_url( $post, 'medium' ) ?: '',
 					'excerpt'    => self::excerpt( $post ),
 					'place_name' => $marker->place_name,
+					// Unix timestamp, used client-side to order multi-point popups newest-first.
+					'date'       => (int) get_post_timestamp( $post ),
 				),
 			);
 		}

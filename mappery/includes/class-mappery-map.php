@@ -32,7 +32,7 @@ class Mappery_Map {
 			'mappery-map',
 			MAPPERY_PLUGIN_URL . 'assets/css/map.css',
 			array( 'maplibre-gl' ),
-			MAPPERY_VERSION
+			self::asset_version( 'assets/css/map.css' )
 		);
 		wp_register_script(
 			'maplibre-gl',
@@ -45,10 +45,35 @@ class Mappery_Map {
 			'mappery-map',
 			MAPPERY_PLUGIN_URL . 'assets/js/map.js',
 			array( 'maplibre-gl' ),
-			MAPPERY_VERSION,
+			self::asset_version( 'assets/js/map.js' ),
 			true
 		);
 		wp_localize_script( 'mappery-map', 'mapperyMapConfig', self::config() );
+
+		// Enqueue here (during wp_enqueue_scripts, before <head> is printed)
+		// whenever we can already tell the page will render the shortcode.
+		// Enqueuing only from inside the shortcode callback is too late for
+		// styles: content renders after wp_head() has already printed every
+		// <link>, so a style first enqueued there can silently never appear
+		// on the page, even though scripts get away with it via the footer.
+		if ( is_singular() ) {
+			$post = get_post();
+			if ( $post && has_shortcode( (string) $post->post_content, 'mappery_map' ) ) {
+				wp_enqueue_style( 'mappery-map' );
+				wp_enqueue_script( 'mappery-map' );
+			}
+		}
+	}
+
+	/**
+	 * File-modified-time version string for our own map.js/map.css, so
+	 * browsers and caches always fetch a fresh copy after an edit instead
+	 * of relying on a hand-bumped plugin version. Falls back to the plugin
+	 * version if the file can't be read (e.g. on a stripped-down build).
+	 */
+	private static function asset_version( $relative_path ) {
+		$path = MAPPERY_PLUGIN_DIR . $relative_path;
+		return file_exists( $path ) ? (string) filemtime( $path ) : MAPPERY_VERSION;
 	}
 
 	/**

@@ -4,7 +4,7 @@ Tags: map, geocoding, maplibre, openstreetmap, geolocation
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,14 @@ In a dedicated `mappery_marker` database table (not post meta). By default the t
 An OpenCage key is required for place-name search (manual coordinate entry works without it). A Thunderforest key is recommended for production tile serving; without one the map uses openstreetmap.org tiles, which are not suitable for busy production sites.
 
 == Changelog ==
+
+= 0.4.0 =
+* Map popups now step through multiple posts at (or very near) the same location with Prev/Next controls, ordered newest-first.
+* Small clusters open directly as a steppable popup instead of requiring a zoom-in click first (threshold configurable in map.js).
+* Added a home button to the map controls that returns to the shortcode's configured starting view.
+* Fixed popup and zoom/fullscreen controls rendering off-canvas on some caching setups (map.css/map.js are now excluded from CSS/JS combine and minify where needed, and versioned by file-modified-time so edits are never served stale).
+* Fixed map.css failing to load on some requests by enqueueing it during `wp_enqueue_scripts` instead of from within the shortcode callback.
+* Fixed popup close button and Prev/Next button styling (invisible text, misaligned close icon) caused by inherited theme button styles.
 
 = 0.3.0 =
 * Multiple locations per post.
