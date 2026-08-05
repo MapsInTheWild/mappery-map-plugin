@@ -6,8 +6,7 @@
 (function () {
 	'use strict';
 
-	var config = window.mapperyMapConfig;
-	if (!config || typeof maplibregl === 'undefined') {
+	if (typeof maplibregl === 'undefined') {
 		return;
 	}
 
@@ -21,6 +20,7 @@
 	var SMALL_CLUSTER_MAX = 8;
 
 	function initMap(container) {
+		var config = JSON.parse(container.dataset.config);
 		var homeView = {
 			center: [
 				parseFloat(container.dataset.lng) || 10,

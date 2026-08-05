@@ -4,7 +4,7 @@ Tags: map, geocoding, maplibre, openstreetmap, geolocation
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,10 @@ In a dedicated `mappery_marker` database table (not post meta). By default the t
 An OpenCage key is required for place-name search (manual coordinate entry works without it). A Thunderforest key is recommended for production tile serving; without one the map uses openstreetmap.org tiles, which are not suitable for busy production sites.
 
 == Changelog ==
+
+= 0.4.1 =
+* Fixed the map failing to load entirely on sites running Cloudflare's Rocket Loader: it was executing scripts out of order, so map.js sometimes ran before maplibre-gl.js had defined the library it depends on. Both scripts are now excluded from Rocket Loader.
+* Removed a second, related script-ordering dependency: map configuration (tile URLs, attribution, glyphs) is now passed via a data-config attribute on the map's own element instead of a separately-injected inline script.
 
 = 0.4.0 =
 * Map popups now step through multiple posts at (or very near) the same location with Prev/Next controls, ordered newest-first.

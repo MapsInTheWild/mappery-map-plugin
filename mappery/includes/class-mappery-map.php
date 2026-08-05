@@ -19,6 +19,21 @@ class Mappery_Map {
 	public static function init() {
 		add_shortcode( 'mappery_map', array( __CLASS__, 'shortcode' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register_assets' ) );
+		add_filter( 'script_loader_tag', array( __CLASS__, 'exclude_from_rocket_loader' ), 10, 2 );
+	}
+
+	/**
+	 * Cloudflare's Rocket Loader can re-order script execution, which breaks
+	 * the map: map.js requires maplibre-gl.js to have already run and
+	 * defined the global `maplibregl` object. data-cfasync="false" is
+	 * Cloudflare's documented way to opt a script out of Rocket Loader so it
+	 * always runs inline, in normal document order.
+	 */
+	public static function exclude_from_rocket_loader( $tag, $handle ) {
+		if ( in_array( $handle, array( 'maplibre-gl', 'mappery-map' ), true ) ) {
+			$tag = str_replace( ' src=', ' data-cfasync="false" src=', $tag );
+		}
+		return $tag;
 	}
 
 	public static function register_assets() {
@@ -48,7 +63,6 @@ class Mappery_Map {
 			self::asset_version( 'assets/js/map.js' ),
 			true
 		);
-		wp_localize_script( 'mappery-map', 'mapperyMapConfig', self::config() );
 
 		// Enqueue here (during wp_enqueue_scripts, before <head> is printed)
 		// whenever we can already tell the page will render the shortcode.
@@ -167,13 +181,14 @@ class Mappery_Map {
 		wp_enqueue_script( 'mappery-map' );
 
 		return sprintf(
-			'<div class="mappery-map" style="height:%s" data-markers-url="%s" data-lat="%s" data-lng="%s" data-zoom="%s" data-autofit="%s"></div>',
+			'<div class="mappery-map" style="height:%s" data-markers-url="%s" data-lat="%s" data-lng="%s" data-zoom="%s" data-autofit="%s" data-config="%s"></div>',
 			esc_attr( '' !== $height ? $height : '600px' ),
 			esc_url( $markers_url ),
 			esc_attr( '' !== $view['lat'] ? $view['lat'] : '25' ),
 			esc_attr( '' !== $view['lng'] ? $view['lng'] : '10' ),
 			esc_attr( '' !== $view['zoom'] ? $view['zoom'] : '1.7' ),
-			esc_attr( $autofit )
+			esc_attr( $autofit ),
+			esc_attr( wp_json_encode( self::config() ) )
 		);
 	}
 }
