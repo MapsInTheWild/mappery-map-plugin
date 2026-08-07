@@ -290,7 +290,7 @@
 		var total = features.length;
 
 		var root = document.createElement('div');
-		root.className = 'mappery-popup';
+		root.className = 'mappery-popup' + (total > 1 ? ' mappery-popup--stepping' : '');
 
 		if (total > 1) {
 			var pager = document.createElement('div');
@@ -299,24 +299,25 @@
 			root.appendChild(pager);
 		}
 
-		var link = document.createElement('a');
-		link.href = props.url;
-		link.className = 'mappery-popup-link';
-
 		if (props.image) {
 			var img = document.createElement('img');
 			img.src = props.image;
 			img.alt = props.title;
 			img.loading = 'lazy';
-			link.appendChild(img);
+			img.className = 'mappery-popup-image';
+			root.appendChild(img);
 		}
 
 		var body = document.createElement('div');
 		body.className = 'mappery-popup-body';
 
+		var titleLink = document.createElement('a');
+		titleLink.href = props.url;
+		titleLink.className = 'mappery-popup-title-link';
 		var title = document.createElement('strong');
 		title.textContent = props.title;
-		body.appendChild(title);
+		titleLink.appendChild(title);
+		body.appendChild(titleLink);
 
 		if (props.place_name) {
 			var place = document.createElement('small');
@@ -330,8 +331,7 @@
 			body.appendChild(excerpt);
 		}
 
-		link.appendChild(body);
-		root.appendChild(link);
+		root.appendChild(body);
 
 		if (total > 1) {
 			var nav = document.createElement('div');
