@@ -4,7 +4,7 @@ Tags: map, geocoding, maplibre, openstreetmap, geolocation
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.4.1
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,11 @@ In a dedicated `mappery_marker` database table (not post meta). By default the t
 An OpenCage key is required for place-name search (manual coordinate entry works without it). A Thunderforest key is recommended for production tile serving; without one the map uses openstreetmap.org tiles, which are not suitable for busy production sites.
 
 == Changelog ==
+
+= 0.5.0 =
+* Added a mobile bottom sheet: on phone-width screens, tapping a pin or small cluster now opens a slide-up sheet from the bottom of the screen (with Prev/Next stepping, same as desktop) instead of a map popup. Body scroll is locked while it's open.
+* On phone-width screens, the zoom and fullscreen buttons are now hidden (pinch-to-zoom replaces them); the home button remains.
+* Fixed pinch-to-zoom not working on touch devices: disabling pinch-to-rotate via touchZoomRotate.disableRotation() was also breaking pinch-to-zoom in this MapLibre version, despite matching the library's own documented example. Pinch-to-rotate is now left enabled as a trade-off for reliable pinch-to-zoom.
 
 = 0.4.1 =
 * Fixed the map failing to load entirely on sites running Cloudflare's Rocket Loader: it was executing scripts out of order, so map.js sometimes ran before maplibre-gl.js had defined the library it depends on. Both scripts are now excluded from Rocket Loader.

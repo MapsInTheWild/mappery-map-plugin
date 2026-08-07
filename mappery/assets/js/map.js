@@ -19,6 +19,72 @@
 	// like they need an extra click to "unpack".
 	var SMALL_CLUSTER_MAX = 8;
 
+	// Screen width at or below which the mobile bottom sheet replaces the
+	// desktop popup. Matches the breakpoint used in map.css for the
+	// zoom/fullscreen controls.
+	var MOBILE_BREAKPOINT = 768;
+
+	function isMobile() {
+		return window.matchMedia('(max-width: ' + MOBILE_BREAKPOINT + 'px)').matches;
+	}
+
+	/**
+	 * Builds a fixed-to-viewport bottom sheet (with a dimmed backdrop) used
+	 * in place of the desktop popup on phone-width screens. One is created
+	 * per map instance and appended to <body> so it's never clipped by a
+	 * theme container with overflow:hidden.
+	 */
+	function buildSheet() {
+		var overlay = document.createElement('div');
+		overlay.className = 'mappery-sheet-overlay';
+
+		var sheet = document.createElement('div');
+		sheet.className = 'mappery-sheet';
+
+		var handle = document.createElement('div');
+		handle.className = 'mappery-sheet-handle';
+
+		var closeBtn = document.createElement('button');
+		closeBtn.type = 'button';
+		closeBtn.className = 'mappery-sheet-close';
+		closeBtn.setAttribute('aria-label', 'Close');
+		closeBtn.textContent = '\u00D7';
+		handle.appendChild(closeBtn);
+
+		var body = document.createElement('div');
+		body.className = 'mappery-sheet-body';
+
+		sheet.appendChild(handle);
+		sheet.appendChild(body);
+		document.body.appendChild(overlay);
+		document.body.appendChild(sheet);
+
+		var scrollY = 0;
+		function close() {
+			sheet.classList.remove('open');
+			overlay.classList.remove('open');
+			document.body.style.position = '';
+			document.body.style.top = '';
+			document.body.style.left = '';
+			document.body.style.right = '';
+			window.scrollTo(0, scrollY);
+		}
+		function open() {
+			scrollY = window.scrollY;
+			document.body.style.position = 'fixed';
+			document.body.style.top = '-' + scrollY + 'px';
+			document.body.style.left = '0';
+			document.body.style.right = '0';
+			sheet.classList.add('open');
+			overlay.classList.add('open');
+		}
+
+		closeBtn.addEventListener('click', close);
+		overlay.addEventListener('click', close);
+
+		return { body: body, open: open, close: close };
+	}
+
 	function initMap(container) {
 		var config = JSON.parse(container.dataset.config);
 		var homeView = {
@@ -46,14 +112,16 @@
 			},
 			center: homeView.center,
 			zoom: homeView.zoom,
-			dragRotate: false,        // disables right-click / two-finger drag rotation
-			touchZoomRotate: false,   // disables touch rotation gesture entirely
-			pitchWithRotate: false,   // prevents pitch changing alongside rotation
+			dragRotate: false, // disables right-click / two-finger drag rotation
+			touchPitch: false, // disables two-finger vertical drag to tilt
+			pitchWithRotate: false, // prevents pitch changing alongside rotation
 		});
 
 		map.dragRotate.disable();
-		map.touchZoomRotate.disableRotation();
 		map.keyboard.disableRotation(); // disables keyboard shortcuts that rotate (e.g. Shift+Left/Right)
+		// Note: map.touchZoomRotate.disableRotation() is deliberately NOT called —
+		// in this MapLibre version it also breaks pinch-to-zoom, not just rotation.
+		// Trade-off: pinch-to-rotate remains possible on touch devices.
 
 
 		map.addControl(new maplibregl.NavigationControl({
@@ -62,6 +130,8 @@
 		}), 'top-right');
 		map.addControl(new HomeControl(homeView), 'top-right');
 		map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+
+		var sheet = buildSheet();
 
 		map.on('load', function () {
 			fetch(container.dataset.markersUrl)
@@ -72,7 +142,7 @@
 					return response.json();
 				})
 				.then(function (geojson) {
-					addMarkerLayers(map, geojson);
+					addMarkerLayers(map, sheet, geojson);
 					if (container.dataset.autofit === '1' && geojson.features.length) {
 						map.fitBounds(featureBounds(geojson), { padding: 60, maxZoom: 10, duration: 0 });
 					}
@@ -129,7 +199,7 @@
 		});
 	};
 
-	function addMarkerLayers(map, geojson) {
+	function addMarkerLayers(map, sheet, geojson) {
 		map.addSource('mappery-posts', {
 			type: 'geojson',
 			data: geojson,
@@ -186,7 +256,7 @@
 			if (pointCount <= SMALL_CLUSTER_MAX) {
 				source.getClusterLeaves(clusterId, pointCount, 0)
 					.then(function (leaves) {
-						openStepperPopup(map, leaves, feature.geometry.coordinates, event.lngLat);
+						openStepperPopup(map, sheet, leaves, feature.geometry.coordinates, event.lngLat);
 					})
 					.catch(function (error) {
 						console.error('Mappery:', error);
@@ -208,7 +278,7 @@
 			if (!nearby.length) {
 				return;
 			}
-			openStepperPopup(map, nearby, event.features[0].geometry.coordinates, event.lngLat);
+			openStepperPopup(map, sheet, nearby, event.features[0].geometry.coordinates, event.lngLat);
 		});
 
 		['mappery-clusters', 'mappery-points'].forEach(function (layer) {
@@ -242,12 +312,17 @@
 	}
 
 	/**
-	 * Opens a single popup for a set of features, with Prev/Next when
-	 * there's more than one, closing on any click outside it.
+	 * Opens a single popup (desktop) or bottom sheet (mobile) for a set of
+	 * features, with Prev/Next when there's more than one.
 	 */
-	function openStepperPopup(map, rawFeatures, coordinates, lngLat) {
+	function openStepperPopup(map, sheet, rawFeatures, coordinates, lngLat) {
 		var features = dedupeAndSort(rawFeatures);
 		if (!features.length) {
+			return;
+		}
+
+		if (isMobile()) {
+			openMobileSheet(sheet, features);
 			return;
 		}
 
@@ -282,6 +357,22 @@
 		popup.on('close', function () {
 			document.removeEventListener('click', onDocumentClick, true);
 		});
+	}
+
+	function openMobileSheet(sheet, features) {
+		var index = 0;
+
+		function render() {
+			sheet.body.textContent = '';
+			sheet.body.appendChild(buildPopup(features, index, goTo));
+		}
+		function goTo(newIndex) {
+			index = newIndex;
+			render();
+		}
+
+		render();
+		sheet.open();
 	}
 
 	// Built with DOM APIs (not innerHTML) so post titles/excerpts are inert text.

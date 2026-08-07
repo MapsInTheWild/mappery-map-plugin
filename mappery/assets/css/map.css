@@ -11,6 +11,15 @@
 	background-size: 18px 18px;
 }
 
+/* On phone-width screens, pinch-to-zoom replaces the +/- buttons and
+   fullscreen mode isn't very useful on a small screen — keep only home. */
+@media (max-width: 768px) {
+	.maplibregl-ctrl-group:has(.maplibregl-ctrl-zoom-in),
+	.maplibregl-ctrl-group:has(.maplibregl-ctrl-fullscreen) {
+		display: none;
+	}
+}
+
 /* Popup card */
 .maplibregl-popup-content {
 	padding: 0;
@@ -48,7 +57,7 @@
 /* Fixed height while stepping through multiple posts, so the popup doesn't
    resize as you click Prev/Next. Single-post popups still size to content. */
 .mappery-popup--stepping {
-	height: 370px;
+	height: 420px;
 	display: flex;
 	flex-direction: column;
 }
@@ -131,4 +140,79 @@
 .mappery-popup-nav button:disabled {
 	opacity: 0.35;
 	cursor: default;
+}
+
+/* Mobile bottom sheet — fixed to the phone screen, slides up from the
+   bottom, dimmed backdrop behind it. Only ever opened on screens at or
+   below the same breakpoint used for the control buttons above. */
+.mappery-sheet-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.4);
+	z-index: 9998;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s ease;
+}
+
+.mappery-sheet-overlay.open {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.mappery-sheet {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 9999;
+	background: #fff;
+	border-radius: 14px 14px 0 0;
+	box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.2);
+	max-height: 80vh;
+	overflow-y: auto;
+	transform: translateY(100%);
+	transition: transform 0.28s ease;
+	pointer-events: none;
+	padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.mappery-sheet.open {
+	transform: translateY(0);
+	pointer-events: auto;
+}
+
+.mappery-sheet-handle {
+	display: flex;
+	justify-content: flex-end;
+	padding: 6px 6px 0;
+}
+
+.mappery-sheet-close {
+	background: none;
+	border: none;
+	font-size: 24px;
+	line-height: 1;
+	color: #666;
+	cursor: pointer;
+	padding: 8px 12px;
+}
+
+.mappery-sheet-body {
+	padding: 0 4px 12px;
+}
+
+/* Let the reused popup card fill the sheet's width and grow naturally,
+   instead of the desktop popup's fixed 280px width / stepping height. */
+.mappery-sheet-body .mappery-popup {
+	width: 100%;
+}
+
+.mappery-sheet-body .mappery-popup--stepping {
+	height: auto;
+	display: block;
+}
+
+.mappery-sheet-body .mappery-popup-body {
+	overflow-y: visible;
 }
