@@ -23,15 +23,15 @@ class Mappery_Map {
 	}
 
 	/**
-	 * Cloudflare's Rocket Loader can re-order script execution, which breaks
-	 * the map: map.js requires maplibre-gl.js to have already run and
-	 * defined the global `maplibregl` object. data-cfasync="false" is
-	 * Cloudflare's documented way to opt a script out of Rocket Loader so it
-	 * always runs inline, in normal document order.
+	 * map.js is an ES module (it `import`s maplibre-gl.mjs directly, since
+	 * MapLibre GL JS v6 dropped its UMD/global build), so it needs
+	 * type="module" on its <script> tag. data-cfasync="false" is kept too,
+	 * unverified whether Rocket Loader still needs it for module scripts,
+	 * but harmless either way.
 	 */
 	public static function exclude_from_rocket_loader( $tag, $handle ) {
-		if ( in_array( $handle, array( 'maplibre-gl', 'mappery-map' ), true ) ) {
-			$tag = str_replace( ' src=', ' data-cfasync="false" src=', $tag );
+		if ( 'mappery-map' === $handle ) {
+			$tag = str_replace( ' src=', ' type="module" data-cfasync="false" src=', $tag );
 		}
 		return $tag;
 	}
@@ -49,17 +49,15 @@ class Mappery_Map {
 			array( 'maplibre-gl' ),
 			self::asset_version( 'assets/css/map.css' )
 		);
-		wp_register_script(
-			'maplibre-gl',
-			MAPPERY_PLUGIN_URL . 'assets/vendor/maplibre-gl.js',
-			array(),
-			MAPPERY_VERSION,
-			true
-		);
+		// No separate 'maplibre-gl' script handle: map.js imports
+		// assets/vendor/maplibre-gl.mjs itself (see the `import` at the top of
+		// that file), and ES modules are fetched/cached by resolved URL, so
+		// registering it again here under a different (versioned) URL would
+		// just make the browser download it twice.
 		wp_register_script(
 			'mappery-map',
 			MAPPERY_PLUGIN_URL . 'assets/js/map.js',
-			array( 'maplibre-gl' ),
+			array(),
 			self::asset_version( 'assets/js/map.js' ),
 			true
 		);

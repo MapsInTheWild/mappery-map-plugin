@@ -1,3 +1,9 @@
+// MapLibre GL JS v6 dropped its UMD/global build, so it's imported directly
+// here instead of relying on a `maplibregl` global from a separate script tag.
+// Bump the ?ver= query whenever assets/vendor/maplibre-gl.mjs is re-vendored,
+// so caches don't keep serving the old file under this same URL.
+import * as maplibregl from '../vendor/maplibre-gl.mjs?ver=6.2.0';
+
 /**
  * Front-end map: clustered pins for every geotagged post. Clicking an
  * unclustered pin opens a popup; if several pins sit close together (or a
@@ -5,10 +11,6 @@
  */
 (function () {
 	'use strict';
-
-	if (typeof maplibregl === 'undefined') {
-		return;
-	}
 
 	// Pixel radius around a click within which nearby pins are treated as
 	// "at this spot" and grouped into one steppable popup.
