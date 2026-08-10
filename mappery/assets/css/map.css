@@ -57,7 +57,7 @@
 /* Fixed height while stepping through multiple posts, so the popup doesn't
    resize as you click Prev/Next. Single-post popups still size to content. */
 .mappery-popup--stepping {
-	height: 420px;
+	height: 370px;
 	display: flex;
 	flex-direction: column;
 }
