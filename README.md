@@ -13,6 +13,12 @@
 
 ### v0.6.0 MapLibre v6  (2026-08-10)
 - Upgraded the bundled MapLibre GL JS from v5 to v6. The library now ships as ES modules only (no more UMD/global build), so map.js loads as a module and imports it directly instead of relying on a `maplibregl` global.
+- **Note:** some hosts don't serve `.mjs` files with the `application/javascript` MIME type by default, which breaks the module import. On Hostinger, fix it by adding to `.htaccess`:
+  ```
+  <IfModule mod_mime.c>
+      AddType application/javascript .mjs
+  </IfModule>
+  ```
 
 ### v0.5.0
 - Added a mobile bottom sheet: on phone-width screens, tapping a pin or small cluster now opens a slide-up sheet from the bottom of the screen (with Prev/Next stepping, same as desktop) instead of a map popup. Body scroll is locked while it's open.
