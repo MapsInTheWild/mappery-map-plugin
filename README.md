@@ -11,6 +11,24 @@
 | 3 — Location parsing | Not started |
 | 4 — Publish-ready version | Not started (packaging script exists) |
 
+### v0.6.0 MapLibre v6  (2026-08-10)
+- Upgraded the bundled MapLibre GL JS from v5 to v6. The library now ships as ES modules only (no more UMD/global build), so map.js loads as a module and imports it directly instead of relying on a `maplibregl` global.
+- **Note:** some hosts don't serve `.mjs` files with the `application/javascript` MIME type by default, which breaks the module import. On Hostinger, fix it by adding to `.htaccess`:
+  ```
+  <IfModule mod_mime.c>
+      AddType application/javascript .mjs
+  </IfModule>
+  ```
+
+### v0.5.0
+- Added a mobile bottom sheet: on phone-width screens, tapping a pin or small cluster now opens a slide-up sheet from the bottom of the screen (with Prev/Next stepping, same as desktop) instead of a map popup. Body scroll is locked while it's open.
+- On phone-width screens, the zoom and fullscreen buttons are now hidden (pinch-to-zoom replaces them); the home button remains.
+- Fixed pinch-to-zoom not working on touch devices: disabling pinch-to-rotate via touchZoomRotate.disableRotation() was also breaking pinch-to-zoom in this MapLibre version, despite matching the library's own documented example. Pinch-to-rotate is now left enabled as a trade-off for reliable pinch-to-zoom.
+
+### v0.4.1
+- Fixed the map failing to load entirely on sites running Cloudflare's Rocket Loader: it was executing scripts out of order, so map.js sometimes ran before maplibre-gl.js had defined the library it depends on. Both scripts are now excluded from Rocket Loader.
+- Removed a second, related script-ordering dependency: map configuration (tile URLs, attribution, glyphs) is now passed via a data-config attribute on the map's own element instead of a separately-injected inline script.
+
 ### v0.4.0 Map changes (2026-07-19)
 
 - Basemap: use the `atlas-canvas` grey style and the `api.` instead of `tile.`
@@ -38,7 +56,7 @@ What exists so far:
   - `[mappery_map]` shortcode (attributes: `height`, `lat`, `lng`, `zoom`) rendering a MapLibre GL map with clustered pins; click a cluster to zoom, click a pin for a popup with featured image, excerpt and link.
   - Public `GET /wp-json/mappery/v1/markers` endpoint returning all geotagged published posts as GeoJSON.
   - Thunderforest Atlas tiles when a key is set, plain OpenStreetMap tiles otherwise (dev fallback).
-  - MapLibre GL JS v5 bundled in the plugin (no CDN — required for WordPress.org in Stage 4).
+  - MapLibre GL JS v6 bundled in the plugin (no CDN — required for WordPress.org in Stage 4).
 - **Dev environment** — Docker Compose stack (nginx + PHP-FPM 8.3 + MariaDB 11 + WP-CLI); `./bin/setup.sh` installs WordPress, activates the plugin, creates the Map page and seeds 10 sample geotagged posts with placeholder featured images. Uninstalling the plugin drops the table and options.
 
 Known deferrals to Stage 4: the Thunderforest key is visible in client-side tile URLs (restrict by domain until the proxy exists), and cluster-count label fonts load from demotiles.maplibre.org instead of being bundled.

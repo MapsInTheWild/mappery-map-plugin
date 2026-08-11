@@ -73,7 +73,12 @@ upload the new zip — the DB migrates automatically on version change
 ## Notes
 
 - MapLibre GL JS is bundled at [mappery/assets/vendor/](mappery/assets/vendor/)
-  (v5.x from unpkg) — no CDN at runtime, which WordPress.org requires.
+  (v6.x from unpkg, as ES modules — `maplibre-gl.mjs` plus its
+  `maplibre-gl-shared.mjs`/`maplibre-gl-worker.mjs` dependencies) — no CDN at
+  runtime, which WordPress.org requires. `assets/js/map.js` is loaded as an ES
+  module too and imports `maplibre-gl.mjs` directly (v6 dropped the old
+  global/UMD build). When re-vendoring, bump the `?ver=` on that import in
+  map.js so caches don't keep serving the old file under the same URL.
 - The Thunderforest key appears in tile URLs client-side (inherent to raster
   tiles); restrict it by domain in their dashboard. Stage 4 moves it behind a
   proxy. The OpenCage key never leaves the server.
