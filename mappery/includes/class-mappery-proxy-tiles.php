@@ -38,22 +38,35 @@ class Mappery_Proxy_Tiles {
 	}
 
 	/**
-	 * Reject requests whose Referer/Origin host is present and doesn't
-	 * match this site. A real browser can't lie about its own origin, so
-	 * this stops another site embedding our tile URLs directly. A missing
-	 * header is allowed through, since some browsers/privacy extensions
-	 * strip it for legitimate visitors.
+	 * Reject requests whose Referer/Origin host doesn't match this site. A
+	 * real browser can't lie about its own origin, so this stops another
+	 * site embedding our tile URLs directly.
+	 *
+	 * A missing header is only forgiven in local dev: browsers always send
+	 * one for same-origin requests like our own map's tile fetches, so on a
+	 * real deployment a missing header is exactly the loophole a scripted
+	 * client (curl, a scraper) uses to bypass this check outright.
 	 */
 	private static function referer_allowed( WP_REST_Request $request ) {
 		$referer = $request->get_header( 'referer' ) ?: $request->get_header( 'origin' );
 		if ( ! $referer ) {
-			return true;
+			return self::is_local_environment();
 		}
 
 		$referer_host = wp_parse_url( $referer, PHP_URL_HOST );
 		$site_host    = wp_parse_url( home_url(), PHP_URL_HOST );
 
 		return $referer_host && $site_host && 0 === strcasecmp( $referer_host, $site_host );
+	}
+
+	private static function is_local_environment() {
+		if ( function_exists( 'wp_get_environment_type' )
+			&& in_array( wp_get_environment_type(), array( 'local', 'development' ), true ) ) {
+			return true;
+		}
+
+		$host = wp_parse_url( home_url(), PHP_URL_HOST );
+		return $host && ( 'localhost' === $host || '127.0.0.1' === $host || preg_match( '/\.(local|test)$/i', $host ) );
 	}
 
 	/**
