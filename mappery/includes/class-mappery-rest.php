@@ -33,6 +33,21 @@ class Mappery_REST {
 
 		register_rest_route(
 			self::NAMESPACE,
+			'/tiles/(?P<z>\d+)/(?P<x>\d+)/(?P<y>\d+)',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( 'Mappery_Proxy_Tiles', 'serve' ),
+				'permission_callback' => array( 'Mappery_Proxy_Tiles', 'permission' ),
+				'args'                => array(
+					'z' => array( 'sanitize_callback' => 'absint' ),
+					'x' => array( 'sanitize_callback' => 'absint' ),
+					'y' => array( 'sanitize_callback' => 'absint' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
 			'/geocode',
 			array(
 				'methods'             => WP_REST_Server::READABLE,

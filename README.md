@@ -1,6 +1,6 @@
 # MAPPERY PLUGIN — PROJECT PLANNING
 
-## STATUS (updated 2026-07-17)
+## STATUS (updated 2026-08-16)
 
 **Stages 1 and 2 are built and working**, plus a feature refinement (v0.3.0): multiple locations per post, multiple maps, and deployment packaging. See [DEVELOPMENT.md](DEVELOPMENT.md) for how to run and test locally (`./bin/setup.sh`, then http://localhost:8080/map/).
 
@@ -9,7 +9,11 @@
 | 1 — Core geocoding plugin | ✅ Done |
 | 2 — Map display | ✅ Done (+ multi-map/multi-marker refinement) |
 | 3 — Location parsing | Not started |
-| 4 — Publish-ready version | Not started (packaging script exists) |
+| 4 — Publish-ready version | In progress (packaging script and optional Thunderforest tile proxy exist) |
+
+### v0.7.0 Tile proxy (2026-08-16)
+- Added an optional server-side tile proxy for Thunderforest: a "Tile proxy" checkbox under Settings → Mappery routes tiles through `GET /wp-json/mappery/v1/tiles/{z}/{x}/{y}` (`Mappery_Proxy_Tiles`) instead of calling Thunderforest directly from the browser, so the API key never reaches visitors. Off by default.
+- The route is gated by a same-site Referer/Origin check plus a per-IP rate limit rather than a time-limited token, since the map's HTML can sit behind a page cache (this site runs behind Cloudflare) for longer than a token would stay valid.
 
 ### v0.6.0 MapLibre v6  (2026-08-10)
 - Upgraded the bundled MapLibre GL JS from v5 to v6. The library now ships as ES modules only (no more UMD/global build), so map.js loads as a module and imports it directly instead of relying on a `maplibregl` global.
@@ -55,11 +59,11 @@ What exists so far:
 - **Stage 2 — map:**
   - `[mappery_map]` shortcode (attributes: `height`, `lat`, `lng`, `zoom`) rendering a MapLibre GL map with clustered pins; click a cluster to zoom, click a pin for a popup with featured image, excerpt and link.
   - Public `GET /wp-json/mappery/v1/markers` endpoint returning all geotagged published posts as GeoJSON.
-  - Thunderforest Atlas tiles when a key is set, plain OpenStreetMap tiles otherwise (dev fallback).
+  - Thunderforest Atlas tiles when a key is set, plain OpenStreetMap tiles otherwise (dev fallback). Optional server-side tile proxy (Settings → Mappery) keeps the Thunderforest key out of the browser.
   - MapLibre GL JS v6 bundled in the plugin (no CDN — required for WordPress.org in Stage 4).
 - **Dev environment** — Docker Compose stack (nginx + PHP-FPM 8.3 + MariaDB 11 + WP-CLI); `./bin/setup.sh` installs WordPress, activates the plugin, creates the Map page and seeds 10 sample geotagged posts with placeholder featured images. Uninstalling the plugin drops the table and options.
 
-Known deferrals to Stage 4: the Thunderforest key is visible in client-side tile URLs (restrict by domain until the proxy exists), and cluster-count label fonts load from demotiles.maplibre.org instead of being bundled.
+Known deferrals to Stage 4: the Thunderforest tile proxy (v0.7.0) is opt-in — direct tile URLs remain the default and expose the key client-side unless "Tile proxy" is enabled under Settings → Mappery (restrict the key by domain in that case). Cluster-count label fonts still load from demotiles.maplibre.org instead of being bundled.
 
 ## PROJECT OVERVIEW
 **Site:** mappery.org **What the site does:** A daily-published blog where each post features a photograph of a map found in the real world — on street furniture, clothing, food, drink, art, and other objects. There are currently approximately 2,200 posts of which 1,400 posts have geographic coordinates attached.

@@ -258,6 +258,7 @@ class Mappery_Admin {
 	public static function register_settings() {
 		register_setting( 'mappery', 'mappery_opencage_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'mappery', 'mappery_thunderforest_api_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'mappery', 'mappery_proxy_tiles', array( 'sanitize_callback' => 'absint' ) );
 		register_setting( 'mappery', 'mappery_delete_data_on_uninstall', array( 'sanitize_callback' => 'absint' ) );
 
 		add_settings_section( 'mappery_api_keys', __( 'API keys', 'mappery' ), '__return_false', 'mappery' );
@@ -284,6 +285,13 @@ class Mappery_Admin {
 				'description' => __( 'Used for the Atlas map tiles. Without a key the map falls back to openstreetmap.org tiles (fine for development only).', 'mappery' ),
 			)
 		);
+		add_settings_field(
+			'mappery_proxy_tiles',
+			__( 'Tile proxy', 'mappery' ),
+			array( __CLASS__, 'render_proxy_tiles_field' ),
+			'mappery',
+			'mappery_api_keys'
+		);
 
 		add_settings_section( 'mappery_data', __( 'Data', 'mappery' ), '__return_false', 'mappery' );
 
@@ -306,6 +314,16 @@ class Mappery_Admin {
 		if ( ! empty( $args['description'] ) ) {
 			printf( '<p class="description">%s</p>', esc_html( $args['description'] ) );
 		}
+	}
+
+	public static function render_proxy_tiles_field() {
+		printf(
+			'<input type="hidden" name="mappery_proxy_tiles" value="0">
+			<label><input type="checkbox" name="mappery_proxy_tiles" value="1" %s> %s</label><p class="description">%s</p>',
+			checked( 1, (int) get_option( 'mappery_proxy_tiles' ), false ),
+			esc_html__( 'Serve map tiles through this site instead of directly from Thunderforest', 'mappery' ),
+			esc_html__( 'Keeps the Thunderforest API key out of the browser. Requires a Thunderforest API key above. Tile requests are checked against this site\'s address and rate-limited per visitor.', 'mappery' )
+		);
 	}
 
 	public static function render_uninstall_field() {
