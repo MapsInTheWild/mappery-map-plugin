@@ -79,8 +79,13 @@ upload the new zip — the DB migrates automatically on version change
   module too and imports `maplibre-gl.mjs` directly (v6 dropped the old
   global/UMD build). When re-vendoring, bump the `?ver=` on that import in
   map.js so caches don't keep serving the old file under the same URL.
-- The Thunderforest key appears in tile URLs client-side (inherent to raster
-  tiles); restrict it by domain in their dashboard. Stage 4 moves it behind a
-  proxy. The OpenCage key never leaves the server.
+- The Thunderforest key appears in tile URLs client-side by default (inherent
+  to raster tiles); restrict it by domain in their dashboard. Settings →
+  Mappery has a "Tile proxy" option that instead serves tiles through
+  `GET /wp-json/mappery/v1/tiles/{z}/{x}/{y}` (`Mappery_Proxy_Tiles`),
+  keeping the key server-side; that route is gated by a
+  same-site Referer/Origin check and a per-IP rate limit rather than a
+  token, since a token embedded in the page HTML would go stale under page
+  caching. The OpenCage key never leaves the server.
 - Cluster-count labels load glyphs from demotiles.maplibre.org for now —
   bundle fonts with the plugin in Stage 4.

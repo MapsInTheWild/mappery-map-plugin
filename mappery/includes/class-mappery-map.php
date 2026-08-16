@@ -93,16 +93,17 @@ class Mappery_Map {
 	 * otherwise fall back to openstreetmap.org tiles so local dev works
 	 * without any keys.
 	 *
-	 * Note: raster tile URLs (and therefore the Thunderforest key) are always
-	 * visible to the browser — restrict the key by domain in the
-	 * Thunderforest dashboard. Stage 4 will move this behind a proxy.
+	 * Note: with the tile proxy (Settings → Mappery) off, raster tile URLs
+	 * — and therefore the Thunderforest key — are visible to the browser;
+	 * restrict the key by domain in the Thunderforest dashboard in that case.
 	 */
 	private static function config() {
 		$tf_key = get_option( 'mappery_thunderforest_api_key' );
 
 		if ( $tf_key ) {
-			// $tiles       = array( 'https://api.thunderforest.com/atlas/{z}/{x}/{y}.png?apikey=' . rawurlencode( $tf_key ) );
-			$tiles       = array( 'https://api.thunderforest.com/atlas-canvas/{z}/{x}/{y}.png?apikey=' . rawurlencode( $tf_key ) );
+			$tiles       = Mappery_Proxy_Tiles::enabled()
+				? array( rest_url( 'mappery/v1/tiles/{z}/{x}/{y}' ) )
+				: array( 'https://api.thunderforest.com/atlas-canvas/{z}/{x}/{y}.png?apikey=' . rawurlencode( $tf_key ) );
 			$attribution = 'Maps &copy; <a href="https://www.thunderforest.com/">Thunderforest</a>, Data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 		} else {
 			$tiles       = array( 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' );

@@ -4,7 +4,7 @@ Tags: map, geocoding, maplibre, openstreetmap, geolocation
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ Mappery lets editors attach one or more locations to posts and display them on i
 * **Geocoding workflow** — a Locations box on the post edit screen: search a place name (via the OpenCage API, server-side so your key is never exposed) or enter coordinates manually. Each location records how it was obtained (manual, OpenCage, import) and OpenCage's 1–10 confidence rating.
 * **Multiple locations per post** and any number of maps.
 * **Maps** — create maps in the admin showing all geotagged posts, posts in a category (including sub-categories), or a single post, then embed them with a shortcode.
-* **Clustered pins** — powered by MapLibre GL JS (bundled). Clicking a pin shows the post's featured image, excerpt and a link. Map tiles from Thunderforest (Atlas style) with your API key, or plain OpenStreetMap tiles without one.
+* **Clustered pins** — powered by MapLibre GL JS (bundled). Clicking a pin shows the post's featured image, excerpt and a link. Map tiles from Thunderforest (Atlas style) with your API key, or plain OpenStreetMap tiles without one. An optional server-side tile proxy keeps your Thunderforest key out of the browser entirely.
 
 = Shortcode =
 
@@ -45,6 +45,9 @@ In a dedicated `mappery_marker` database table (not post meta). By default the t
 An OpenCage key is required for place-name search (manual coordinate entry works without it). A Thunderforest key is recommended for production tile serving; without one the map uses openstreetmap.org tiles, which are not suitable for busy production sites.
 
 == Changelog ==
+
+= 0.7.0 =
+* Added an optional server-side tile proxy for Thunderforest: a "Tile proxy" checkbox under Settings → Mappery routes tiles through `GET /wp-json/mappery/v1/tiles/{z}/{x}/{y}` on your own site instead of calling Thunderforest directly from the browser, so your API key never reaches visitors. The route is protected by a same-site Referer/Origin check and a per-visitor rate limit rather than a token, so it keeps working under page caching. Off by default; direct tile URLs (key visible client-side, as before) remain the default when unchecked.
 
 = 0.6.0 =
 * Upgraded the bundled MapLibre GL JS from v5 to v6. The library now ships as ES modules only (no more UMD/global build), so map.js loads as a module and imports it directly instead of relying on a `maplibregl` global.
