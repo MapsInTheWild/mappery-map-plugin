@@ -87,5 +87,5 @@ upload the new zip — the DB migrates automatically on version change
   same-site Referer/Origin check and a per-IP rate limit rather than a
   token, since a token embedded in the page HTML would go stale under page
   caching. The OpenCage key never leaves the server.
-- Cluster-count labels load glyphs from demotiles.maplibre.org for now —
-  bundle fonts with the plugin in Stage 4.
+- Cluster-count labels load glyphs from demotiles.maplibre.org for now
+  (bundling them is on the WordPress.org checklist in RELEASING.md).

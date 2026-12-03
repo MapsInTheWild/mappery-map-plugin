@@ -2,7 +2,7 @@
 Contributors: mappery
 Tags: map, geocoding, maplibre, openstreetmap, geolocation
 Requires at least: 6.2
-Tested up to: 7.0
+Tested up to: 7.1.5
 Requires PHP: 7.4
 Stable tag: 0.7.1
 License: GPLv2 or later
@@ -44,7 +44,23 @@ In a dedicated `mappery_marker` database table (not post meta). By default the t
 
 An OpenCage key is required for place-name search (manual coordinate entry works without it). A Thunderforest key is recommended for production tile serving; without one the map uses openstreetmap.org tiles, which are not suitable for busy production sites.
 
+== External services ==
+
+This plugin connects to the following third-party services:
+
+* **OpenCage Geocoding API** (https://opencagedata.com/) — when an editor searches a place name in the Locations box, the search text and your API key are sent from your server to OpenCage. Nothing is sent to OpenCage from visitors' browsers. Terms: https://opencagedata.com/terms — Privacy: https://opencagedata.com/gdpr
+* **Thunderforest** (https://www.thunderforest.com/) — when a Thunderforest API key is set, map tiles are requested from Thunderforest by the visitor's browser (tile coordinates and your API key), or by your server if the Tile proxy setting is enabled. Terms: https://www.thunderforest.com/terms/ — Privacy: https://www.thunderforest.com/privacy/
+* **OpenStreetMap tile servers** (https://www.openstreetmap.org/) — when no Thunderforest key is set, map tiles are requested from tile.openstreetmap.org by the visitor's browser. Tile usage policy: https://operations.osmfoundation.org/policies/tiles/ — Privacy: https://osmfoundation.org/wiki/Privacy_Policy
+* **MapLibre demo tiles** (https://demotiles.maplibre.org/) — the visitor's browser loads the font used for cluster-count labels from this server.
+
+== Source code ==
+
+The bundled MapLibre GL JS library (`assets/vendor/`, BSD-3-Clause) is the unmodified upstream build. Its source is at https://github.com/maplibre/maplibre-gl-js. Mappery's own source and development environment are at https://github.com/MapsInTheWild/mappery-map-plugin.
+
 == Changelog ==
+
+= 0.7.1 =
+* Tile proxy hardening: requests without a Referer or Origin header are now rejected on live sites (still allowed in local/development environments), closing a way for scripted clients to bypass the same-site check.
 
 = 0.7.0 =
 * Added an optional server-side tile proxy for Thunderforest: a "Tile proxy" checkbox under Settings → Mappery routes tiles through `GET /wp-json/mappery/v1/tiles/{z}/{x}/{y}` on your own site instead of calling Thunderforest directly from the browser, so your API key never reaches visitors. The route is protected by a same-site Referer/Origin check and a per-visitor rate limit rather than a token, so it keeps working under page caching. Off by default; direct tile URLs (key visible client-side, as before) remain the default when unchecked.
