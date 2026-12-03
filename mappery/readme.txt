@@ -2,7 +2,7 @@
 Contributors: mappery
 Tags: map, geocoding, maplibre, openstreetmap, geolocation
 Requires at least: 6.2
-Tested up to: 7.1.5
+Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 0.7.1
 License: GPLv2 or later

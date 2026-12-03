@@ -8,6 +8,8 @@
 
 defined( 'WP_CLI' ) || exit;
 
+if ( ! defined( 'ABSPATH' ) ) exit;
+
 // title, place, lat, lng, source, confidence, category slug
 $samples = array(
 	array( 'Map mural on a Belleville wall', 'Paris, France', 48.8722, 2.3768, 'opencage', 9, 'street-art' ),
