@@ -16,7 +16,7 @@ Built for [mappery.org](https://mappery.org) — a daily blog of maps found in t
 
 ## Requirements
 
-- WordPress 6.2+ (tested up to 7.0)
+- WordPress 6.2+ (tested up to 7.1.5)
 - PHP 7.4+
 - An [OpenCage](https://opencagedata.com/) API key for place-name search (optional: coordinates can always be entered by hand)
 - A [Thunderforest](https://www.thunderforest.com/) API key for map tiles (recommended for production; without one the map uses openstreetmap.org tiles, which are fine for testing but not for busy sites)
