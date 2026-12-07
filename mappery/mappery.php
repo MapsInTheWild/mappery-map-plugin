@@ -26,7 +26,7 @@ require_once MAPPERY_PLUGIN_DIR . 'includes/class-mappery-admin.php';
 require_once MAPPERY_PLUGIN_DIR . 'includes/class-mappery-map.php';
 require_once MAPPERY_PLUGIN_DIR . 'includes/class-mappery-map-cpt.php';
 
-register_activation_hook( __FILE__, array( 'Mappery_DB', 'create_table' ) );
+register_activation_hook( __FILE__, array( 'Mappery_DB', 'install' ) );
 
 add_action( 'plugins_loaded', function () {
 	Mappery_DB::maybe_upgrade();

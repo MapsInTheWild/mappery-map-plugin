@@ -95,7 +95,9 @@ class Mappery_REST {
 		$features = array();
 		foreach ( $markers as $marker ) {
 			$post = get_post( (int) $marker->post_id );
-			if ( ! $post ) {
+			// Belt-and-braces with the SQL filter: never expose excerpts or
+			// locations of posts an anonymous visitor couldn't read.
+			if ( ! $post || ! is_post_publicly_viewable( $post ) || '' !== $post->post_password ) {
 				continue;
 			}
 

@@ -41,29 +41,42 @@ class Mappery_DB {
 		update_option( 'mappery_db_version', self::DB_VERSION );
 	}
 
+	/**
+	 * Activation hook and upgrade path: always migrate before dbDelta, so
+	 * the schema version is only recorded once the table really matches it.
+	 */
+	public static function install() {
+		self::migrate();
+		self::create_table();
+	}
+
 	public static function maybe_upgrade() {
-		$installed = get_option( 'mappery_db_version' );
-		if ( self::DB_VERSION === $installed ) {
+		if ( self::DB_VERSION === get_option( 'mappery_db_version' ) ) {
 			return;
 		}
-		self::migrate( $installed );
-		self::create_table();
+		self::install();
 	}
 
 	/**
 	 * Explicit migrations dbDelta cannot express. Runs before dbDelta.
+	 *
+	 * Inspects the actual table rather than trusting the stored version
+	 * option, which may be missing or stale (e.g. a reactivation over a
+	 * table left behind by an older version).
 	 */
-	private static function migrate( $from_version ) {
+	private static function migrate() {
 		global $wpdb;
 		$table = self::table_name();
 
+		if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+			return; // Fresh install: dbDelta creates the table.
+		}
+
 		// v1 → v2: post_id was UNIQUE (one marker per post). dbDelta never
 		// drops indexes, so convert it to a plain index by hand.
-		if ( $from_version && version_compare( $from_version, '2', '<' ) ) {
-			$unique = $wpdb->get_row( "SHOW INDEX FROM {$table} WHERE Key_name = 'post_id' AND Non_unique = 0" );
-			if ( $unique ) {
-				$wpdb->query( "ALTER TABLE {$table} DROP INDEX post_id, ADD INDEX post_id (post_id)" );
-			}
+		$unique = $wpdb->get_row( "SHOW INDEX FROM {$table} WHERE Key_name = 'post_id' AND Non_unique = 0" );
+		if ( $unique ) {
+			$wpdb->query( "ALTER TABLE {$table} DROP INDEX post_id, ADD INDEX post_id (post_id)" );
 		}
 	}
 
@@ -133,7 +146,8 @@ class Mappery_DB {
 	}
 
 	/**
-	 * Markers of published posts, optionally filtered.
+	 * Markers of publicly viewable posts, optionally filtered: published,
+	 * not password-protected, and of a public post type Mappery geotags.
 	 *
 	 * @param array $args {
 	 *     @type int   $post_id      Only markers of this post.
@@ -146,7 +160,13 @@ class Mappery_DB {
 		$table = self::table_name();
 
 		$join  = "INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id";
-		$where = array( "p.post_status = 'publish'" );
+		$where = array( "p.post_status = 'publish'", "p.post_password = ''" );
+
+		$post_types = array_values( array_filter( Mappery_Admin::post_types(), 'is_post_type_viewable' ) );
+		if ( ! $post_types ) {
+			return array();
+		}
+		$where[] = $wpdb->prepare( 'p.post_type IN (' . implode( ',', array_fill( 0, count( $post_types ), '%s' ) ) . ')', $post_types );
 
 		if ( ! empty( $args['post_id'] ) ) {
 			$where[] = $wpdb->prepare( 'm.post_id = %d', $args['post_id'] );
