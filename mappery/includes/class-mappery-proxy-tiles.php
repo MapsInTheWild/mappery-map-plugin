@@ -89,12 +89,92 @@ class Mappery_Proxy_Tiles {
 		return true;
 	}
 
+	/**
+	 * Cloudflare's published edge ranges (https://www.cloudflare.com/ips/).
+	 * Filterable via `mappery_trusted_proxies` for other reverse proxies or
+	 * when Cloudflare updates its list.
+	 */
+	const CLOUDFLARE_RANGES = array(
+		'173.245.48.0/20',
+		'103.21.244.0/22',
+		'103.22.200.0/22',
+		'103.31.4.0/22',
+		'141.101.64.0/18',
+		'108.162.192.0/18',
+		'190.93.240.0/20',
+		'188.114.96.0/20',
+		'197.234.240.0/22',
+		'198.41.128.0/17',
+		'162.158.0.0/15',
+		'104.16.0.0/13',
+		'104.24.0.0/14',
+		'172.64.0.0/13',
+		'131.0.72.0/22',
+		'2400:cb00::/32',
+		'2606:4700::/32',
+		'2803:f800::/32',
+		'2405:b500::/32',
+		'2405:8100::/32',
+		'2a06:98c0::/29',
+		'2c0f:f248::/32',
+	);
+
+	/**
+	 * The visitor's IP. REMOTE_ADDR is the only value a client can't forge;
+	 * CF-Connecting-IP is honoured only when the request actually arrived
+	 * from a trusted proxy (Cloudflare's edge by default). Otherwise anyone
+	 * reaching the origin directly could rotate that header to dodge the
+	 * rate limit.
+	 */
 	private static function client_ip() {
-		// Site runs behind Cloudflare: that's the real visitor IP, REMOTE_ADDR is Cloudflare's edge.
-		if ( ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
-			return sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) );
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		if ( ! $remote || ! filter_var( $remote, FILTER_VALIDATE_IP ) ) {
+			return '';
 		}
-		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+		if ( ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) {
+			$trusted = (array) apply_filters( 'mappery_trusted_proxies', self::CLOUDFLARE_RANGES );
+			if ( self::ip_in_ranges( $remote, $trusted ) ) {
+				$forwarded = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) );
+				if ( filter_var( $forwarded, FILTER_VALIDATE_IP ) ) {
+					return $forwarded;
+				}
+			}
+		}
+
+		return $remote;
+	}
+
+	private static function ip_in_ranges( $ip, array $ranges ) {
+		$ip_bin = inet_pton( $ip );
+		if ( false === $ip_bin ) {
+			return false;
+		}
+
+		foreach ( $ranges as $range ) {
+			$parts     = explode( '/', (string) $range, 2 );
+			$range_bin = inet_pton( $parts[0] );
+			if ( false === $range_bin || strlen( $range_bin ) !== strlen( $ip_bin ) ) {
+				continue; // Unparseable, or IPv4 vs IPv6 mismatch.
+			}
+
+			$bits = isset( $parts[1] ) ? (int) $parts[1] : strlen( $ip_bin ) * 8;
+			$full = intdiv( $bits, 8 );
+			$rem  = $bits % 8;
+
+			if ( 0 !== strncmp( $ip_bin, $range_bin, $full ) ) {
+				continue;
+			}
+			if ( 0 === $rem ) {
+				return true;
+			}
+			$mask = chr( ( 0xff << ( 8 - $rem ) ) & 0xff );
+			if ( ( $ip_bin[ $full ] & $mask ) === ( $range_bin[ $full ] & $mask ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
